@@ -1,0 +1,11 @@
+# Generated handoff archives
+ai-workflow-handoff.*
+
+# Local harness output
+pi-extension.log
+
+# OS and editor metadata
+.DS_Store
+Thumbs.db
+*.swp
+*~
