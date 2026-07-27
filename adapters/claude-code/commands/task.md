@@ -1,0 +1,71 @@
+---
+description: Start an AI-native work task — investigate, draft a work contract, and on approval create the branch and activate the contract that unlocks editing.
+argument-hint: <desired outcome in your own words>
+---
+
+# /task — begin a work task
+
+The user's requested outcome:
+
+> $ARGUMENTS
+
+Follow the workflow's core interaction. Do **not** edit any repository files until a
+contract is active (the contract gate will refuse edits until then, by design).
+
+## 1. Investigate (read-only)
+
+Understand the change before proposing it. Read the relevant code, tests, contracts,
+and configuration. Identify: affected concepts/areas, likely consumers, existing
+patterns, the verification surface, and any material uncertainty. Do not guess — cite
+what you actually examined. This is read-only; running searches and reading files is
+fine, editing is not.
+
+## 2. Draft a compact work contract
+
+Compose, for the user, a compact contract they can approve at a glance:
+
+- **Outcome** — the observable result (distinguish it from any proposed solution).
+- **Scope** — the conceptual areas expected to change.
+- **Evidence** — what you examined; what you established (with citations); what is
+  uncertain; why coverage is sufficient for this change.
+- **Approach** — the conceptual increments you intend.
+- **Verification** — the checks that will establish correctness.
+- **Decisions required** — only genuine human decisions, or "none".
+- **Risk** — low / normal / high, with a one-line justification.
+
+Present it and **ask the user to approve, challenge, or edit**. Stop here until they
+respond. If investigation revealed material uncertainty or a policy exception, surface
+that explicitly rather than burying it.
+
+## 3. On approval — create the branch and activate the contract
+
+Run these from the repository root. `CC=adapters/claude-code` below is the path to
+this adapter (adjust to the installed location).
+
+1. **Branch-first.** If on a default branch (`main`/`master`), create a dedicated
+   work branch; otherwise reuse the current suitable branch. Never mutate the
+   default branch.
+   ```bash
+   git checkout -b <branch>   # e.g. feat/<short-slug>, only if not already on a work branch
+   ```
+2. **Create the contract** (writes local state, not the repo):
+   ```bash
+   node "$CC/bin/contract.js" new --branch "$(git rev-parse --abbrev-ref HEAD)" --title "<outcome>"
+   ```
+   Then fill in the contract file it prints (Intent, Scope, Evidence, Approach,
+   Verification) with the content you drafted in step 2. The contract file lives in
+   local state outside the repo, so editing it is not gated.
+3. **Activate it** (this is what unlocks editing on this branch):
+   ```bash
+   node "$CC/bin/contract.js" activate --branch "$(git rev-parse --abbrev-ref HEAD)"
+   ```
+
+## 4. Implement
+
+Now implement the accepted contract as conceptual increments. The contract gate will
+permit edits on this branch because a contract is active. Keep the contract's decision
+fields fixed; if scope, design, or trade-offs materially change, pause and revise the
+contract with the user before continuing.
+
+> Independent review, final-review rendering, and delivery are handled by later
+> workflow steps (not yet built in this skeleton).

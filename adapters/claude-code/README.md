@@ -1,57 +1,52 @@
 # Claude Code adapter
 
-Harness adapter (layer 3) that realizes the portable workflow's enforcement in
-Claude Code. This is the **walking skeleton** — currently just the load-bearing
-gate. The rest of the loop (`/task`, investigation skill, review subagent, final
-review) is deferred until the gate proves out on real work.
+Harness adapter (layer 3) that realizes the portable workflow in Claude Code. This
+is the **walking skeleton**: the load-bearing gate plus the `/task` entry point that
+turns it into a working loop. Independent review, final-review rendering, and
+delivery are later increments.
 
-## What the gate enforces
+## Components
 
-`hooks/contract-gate.js` is a `PreToolUse` hook on `Edit|Write|MultiEdit` that makes
-two workflow invariants deterministic instead of advisory:
+| File | Role |
+|---|---|
+| `lib/state.js` | Single source of truth for the local contract-state layout (repo-key, contracts dir, frontmatter, active-for-branch). Shared by the gate and the CLI so they can never disagree. |
+| `hooks/contract-gate.js` | `PreToolUse` gate — the deterministic enforcement (reader of state). |
+| `bin/contract.js` | `contract` CLI — deterministic create/activate/list of contracts (writer of state). |
+| `commands/task.md` | `/task` slash command — the agent-facing procedure that runs the loop. |
 
-1. **No mutation without an accepted contract** — an edit is denied unless a work
-   contract is `active` for the current branch.
-2. **Branch-first** — edits directly on a default branch (`main`/`master`) are denied.
+## The loop
 
-It emits the standard deny decision
-(`hookSpecificOutput.permissionDecision = "deny"`) with a reason telling the user
-what to do. Everything else is allowed.
+1. **`/task <outcome>`** — the user states a desired outcome.
+2. **Investigate** (read-only) — the agent reads the repo and drafts a compact
+   contract (outcome, scope, evidence with citations, approach, verification, risk).
+3. **Approve** — the user approves/challenges/edits. Human authority gate.
+4. **Branch + activate** — on approval the agent creates a work branch (branch-first)
+   and runs `contract new` + `contract activate`, writing an `active` contract into
+   local state.
+5. **Edit** — the gate now permits edits on that branch, because a contract is active.
+
+## Enforcement (the gate)
+
+`hooks/contract-gate.js` denies `Edit|Write|MultiEdit` unless a contract is `active`
+for the current branch, and denies edits on a default branch (`main`/`master`). It
+emits the standard `hookSpecificOutput.permissionDecision = "deny"` with a reason.
 
 ## Local-only, zero repository impact
 
-Nothing is written into the target repository — no marker file, no state, no
-`.gitignore` entry. Activation, config, and contract state all live under the
-user's local home (`~/.ai-sdlc/`, or `AI_SDLC_HOME`). Teammates and CI are
-unaffected; this only ever changes *your* local editing sessions.
+Nothing is written into the target repository — activation, config, and contract
+state live under `~/.ai-sdlc/` (override `AI_SDLC_HOME`). Teammates and CI are
+unaffected.
 
-### Activation is opt-out (default-on)
-
-The gate applies to **every git repository** except those listed in
+**Activation is opt-out (default-on):** applies to every git repo except those in
 `~/.ai-sdlc/config.json`:
 
 ```json
-{
-  "disabledRepos": ["/Users/you/Code/experiments", "/Users/you/Code/ai-sdlc"],
-  "defaultBranches": ["main", "master"]
-}
+{ "disabledRepos": ["/Users/you/Code/experiments"], "defaultBranches": ["main", "master"] }
 ```
 
-`disabledRepos` is matched by repository root path. `defaultBranches` is optional.
-
-> Consequence: once installed, the first edit in any non-blacklisted repo is denied
-> until a contract is active. To flip to opt-in instead (default-off with an
-> allowlist), invert the `disabled` check in the hook — a one-line change.
-
-### Escape hatch
-
-`AI_SDLC_BYPASS=1` allows the edit but announces the bypass on stderr — exceptional
-overrides stay visible rather than silent.
+**Escape hatch:** `AI_SDLC_BYPASS=1` allows an edit but announces it on stderr.
 
 ## State layout (engine semantics)
-
-Contract state is local user state, not repo contents. This layout is
-**engine-level** (harness-agnostic); the adapter only reads it.
 
 ```
 ~/.ai-sdlc/
@@ -59,34 +54,35 @@ Contract state is local user state, not repo contents. This layout is
   state/<repo-key>/contracts/<id>.md       # work contracts (see ../../ai-workflow/templates/work-contract.md)
 ```
 
-`<repo-key>` is the sanitized repository root path. A contract is **active for the
-current branch** when its YAML frontmatter has `status: active` and `branch:` equal
-to the current git branch — so task identity is session-independent: any session on
-that branch sees the same contract.
-
-> In the full workflow, `/task` creates the branch and writes the `active` contract.
-> In the skeleton you create the contract file by hand under the state dir above.
+`<repo-key>` is the sanitized repo root path. A contract is **active for the current
+branch** when its frontmatter has `status: active` and `branch:` == the current git
+branch, so task identity is session-independent.
 
 ## Install
 
-Merge `settings.snippet.json` into `~/.claude/settings.json` (global) or a
-project's `.claude/settings.json`, replacing `<AI_SDLC_ADAPTER>` with the absolute
-path to this directory. Requires Node (already used by other Claude Code hooks).
+- **Gate:** merge `settings.snippet.json` into `~/.claude/settings.json` (or a
+  project's `.claude/settings.json`), replacing `<AI_SDLC_ADAPTER>` with the absolute
+  path to this directory.
+- **Command:** make `commands/task.md` available as `/task` (copy into
+  `~/.claude/commands/`, or package this adapter as a plugin). Set `CC` in the command
+  to the adapter path, or install the adapter at a known location.
+- Requires Node (already used by other Claude Code hooks).
 
 ## Test
 
 ```
-bash hooks/test-contract-gate.sh
+bash hooks/test-contract-gate.sh   # gate behavior (8 cases)
+bash bin/test-contract.sh          # CLI + gate/CLI integration (10 cases)
 ```
 
-Deterministic behavior tests over all allow/deny scenarios (state/config pointed at
-a temp `AI_SDLC_HOME`). The gate ships with proof of behavior because it is the
-load-bearing control — you verify the cage, not the model.
+The integration suite proves the property the loop depends on: a contract the CLI
+activates is the one the gate reads — deny before activation, allow after.
 
 ## Not yet built (next increments)
 
-- `/task` command — capture intent, run investigation, draft + accept a contract,
-  create the branch, write the `active` contract file into local state.
-- Investigation skill — read-only coverage report with citations.
-- Independent-review subagent — fresh-context falsification pass.
-- Final-review renderer — concept-level summary.
+- Full **investigation skill** — inspectable coverage report (included/checked/
+  excluded/unknown) with citations, beyond the lightweight inline investigation in
+  `/task`.
+- **Independent-review subagent** — fresh-context falsification pass.
+- **Final-review renderer** — concept-level summary.
+- **Delivery** — branch push / PR per environment profile.
