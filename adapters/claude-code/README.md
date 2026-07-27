@@ -13,12 +13,16 @@ delivery are later increments.
 | `hooks/contract-gate.js` | `PreToolUse` gate — the deterministic enforcement (reader of state). |
 | `bin/contract.js` | `contract` CLI — deterministic create/activate/list of contracts (writer of state). |
 | `commands/task.md` | `/task` slash command — the agent-facing procedure that runs the loop. |
+| `skills/investigate/SKILL.md` | Investigation procedure — produces an inspectable, cited coverage report (comprehension as a verifiable output). |
+| `bin/verify-citations.js` | Deterministic check that every `path:line` citation in a contract resolves to real code. |
 
 ## The loop
 
 1. **`/task <outcome>`** — the user states a desired outcome.
-2. **Investigate** (read-only) — the agent reads the repo and drafts a compact
-   contract (outcome, scope, evidence with citations, approach, verification, risk).
+2. **Investigate** (read-only) — the `investigate` skill produces a structured, cited
+   coverage report (included/checked/excluded/unknown + `path:line` claims with
+   evidence types); `verify-citations.js` confirms the citations resolve. The agent
+   drafts a compact contract (outcome, scope, evidence, approach, verification, risk).
 3. **Approve** — the user approves/challenges/edits. Human authority gate.
 4. **Branch + activate** — on approval the agent creates a work branch (branch-first)
    and runs `contract new` + `contract activate`, writing an `active` contract into
@@ -71,8 +75,9 @@ branch, so task identity is session-independent.
 ## Test
 
 ```
-bash hooks/test-contract-gate.sh   # gate behavior (8 cases)
-bash bin/test-contract.sh          # CLI + gate/CLI integration (10 cases)
+bash hooks/test-contract-gate.sh     # gate behavior (8 cases)
+bash bin/test-contract.sh            # CLI + gate/CLI integration (10 cases)
+bash bin/test-verify-citations.sh    # citation resolution (7 cases)
 ```
 
 The integration suite proves the property the loop depends on: a contract the CLI
@@ -80,9 +85,6 @@ activates is the one the gate reads — deny before activation, allow after.
 
 ## Not yet built (next increments)
 
-- Full **investigation skill** — inspectable coverage report (included/checked/
-  excluded/unknown) with citations, beyond the lightweight inline investigation in
-  `/task`.
 - **Independent-review subagent** — fresh-context falsification pass.
 - **Final-review renderer** — concept-level summary.
 - **Delivery** — branch push / PR per environment profile.
