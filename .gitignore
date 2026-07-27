@@ -1,6 +1,10 @@
 # Generated handoff archives
 ai-workflow-handoff.*
 
+# Environment-local policy overlays (proprietary org context — do not commit)
+ai-workflow/environments/*
+!ai-workflow/environments/README.md
+
 # Local harness output
 pi-extension.log
 
