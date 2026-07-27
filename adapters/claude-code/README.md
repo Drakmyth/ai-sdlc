@@ -10,6 +10,7 @@ delivery are later increments.
 | File | Role |
 |---|---|
 | `lib/state.js` | Single source of truth for the local contract-state layout (repo-key, contracts dir, frontmatter, active-for-branch). Shared by the gate and the CLI so they can never disagree. |
+| `bin/check-install.js` | Preflight that all four component kinds are installed; fails loudly instead of falling back to unguarded defaults. Runs at session start and as a command precondition. |
 | `hooks/contract-gate.js` | `PreToolUse` gate — the deterministic enforcement (reader of state). |
 | `bin/contract.js` | `contract` CLI — deterministic create/activate/list of contracts (writer of state). |
 | `commands/task.md` | `/task` slash command — the agent-facing procedure that runs the loop. |
@@ -86,13 +87,22 @@ branch, so task identity is session-independent.
 
 ## Install
 
-- **Gate:** merge `settings.snippet.json` into `~/.claude/settings.json` (or a
-  project's `.claude/settings.json`), replacing `<AI_SDLC_ADAPTER>` with the absolute
-  path to this directory.
-- **Command:** make `commands/task.md` available as `/task` (copy into
-  `~/.claude/commands/`, or package this adapter as a plugin). Set `CC` in the command
-  to the adapter path, or install the adapter at a known location.
-- Requires Node (already used by other Claude Code hooks).
+The adapter has **four component kinds — all must be installed**, or the loop falls
+back to unguarded defaults at runtime (e.g. the reviewer agent not found → a
+non-read-only substitute). Install into a project's `.claude/` (scoped) or `~/.claude/`
+(global); a component in either location counts.
+
+1. **Hooks** — merge `settings.snippet.json` into the target `settings.json`, replacing
+   `<AI_SDLC_ADAPTER>` with the absolute path to this directory. This wires the
+   `PreToolUse` gate and the `SessionStart` preflight (`check-install.js`).
+2. **Commands** — copy `commands/*.md` into `commands/` (`~/.claude/commands/` or
+   `<repo>/.claude/commands/`), replacing `$CC` with the adapter path.
+3. **Skills** — copy `skills/investigate/` into `skills/`.
+4. **Agents** — copy `agents/contract-reviewer.md` into `agents/`.
+
+Verify with `node bin/check-install.js` (also run automatically at session start). It
+fails if any kind is missing — install is complete only when it reports OK. Requires
+Node (already used by other Claude Code hooks).
 
 ## Test
 
@@ -103,6 +113,7 @@ bash bin/test-verify-citations.sh    # citation resolution (7 cases)
 bash bin/test-check-reviewer-readonly.sh  # reviewer read-only guard (4 cases)
 bash bin/test-final-review.sh        # final-review assembly (9 cases)
 bash bin/test-deliver.sh             # delivery preconditions + policy (10 cases)
+bash bin/test-check-install.sh       # install preflight (5 cases)
 ```
 
 The integration suite proves the property the loop depends on: a contract the CLI
