@@ -14,11 +14,12 @@ contract is active (the contract gate will refuse edits until then, by design).
 
 ## 1. Investigate (read-only)
 
-Understand the change before proposing it. Read the relevant code, tests, contracts,
-and configuration. Identify: affected concepts/areas, likely consumers, existing
-patterns, the verification surface, and any material uncertainty. Do not guess — cite
-what you actually examined. This is read-only; running searches and reading files is
-fine, editing is not.
+Use the **`investigate`** skill to understand the change and produce a structured,
+cited coverage report (Included / Checked / Excluded / Unknown; Established claims
+with `path:line` citations and an evidence type; the 2–3 things most worth the user's
+scrutiny; why coverage is sufficient). Read-only — searching and reading is fine,
+editing is not. This report is the comprehension you hand the user, so cite real
+locations rather than asserting.
 
 ## 2. Draft a compact work contract
 
@@ -53,9 +54,16 @@ this adapter (adjust to the installed location).
    node "$CC/bin/contract.js" new --branch "$(git rev-parse --abbrev-ref HEAD)" --title "<outcome>"
    ```
    Then fill in the contract file it prints (Intent, Scope, Evidence, Approach,
-   Verification) with the content you drafted in step 2. The contract file lives in
-   local state outside the repo, so editing it is not gated.
-3. **Activate it** (this is what unlocks editing on this branch):
+   Verification) with the content you drafted in step 2 — including the cited coverage
+   report from step 1. The contract file lives in local state outside the repo, so
+   editing it is not gated.
+3. **Verify citations resolve** before activating:
+   ```bash
+   node "$CC/bin/verify-citations.js" --branch "$(git rev-parse --abbrev-ref HEAD)"
+   ```
+   Fix any `MISSING` / `OUT-OF-RANGE` citations. This is what makes the coverage
+   report spot-checkable rather than trusted.
+4. **Activate it** (this is what unlocks editing on this branch):
    ```bash
    node "$CC/bin/contract.js" activate --branch "$(git rev-parse --abbrev-ref HEAD)"
    ```
