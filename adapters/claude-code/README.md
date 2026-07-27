@@ -15,6 +15,9 @@ delivery are later increments.
 | `commands/task.md` | `/task` slash command — the agent-facing procedure that runs the loop. |
 | `skills/investigate/SKILL.md` | Investigation procedure — produces an inspectable, cited coverage report (comprehension as a verifiable output). |
 | `bin/verify-citations.js` | Deterministic check that every `path:line` citation in a contract resolves to real code. |
+| `agents/contract-reviewer.md` | Fresh-context, read-only independent reviewer — falsifies the change against its contract; reports cited findings, never edits. |
+| `commands/review.md` | `/review` — runs the reviewer and drives the bounded repair loop. |
+| `bin/check-reviewer-readonly.js` | Deterministic guard that the reviewer's tool allowlist grants no edit tools. |
 
 ## The loop
 
@@ -28,6 +31,9 @@ delivery are later increments.
    and runs `contract new` + `contract activate`, writing an `active` contract into
    local state.
 5. **Edit** — the gate now permits edits on that branch, because a contract is active.
+6. **Review** (`/review`) — an independent, fresh-context reviewer (`contract-reviewer`,
+   read-only) falsifies the change against its contract; findings enter a bounded
+   repair loop.
 
 ## Enforcement (the gate)
 
@@ -78,6 +84,7 @@ branch, so task identity is session-independent.
 bash hooks/test-contract-gate.sh     # gate behavior (8 cases)
 bash bin/test-contract.sh            # CLI + gate/CLI integration (10 cases)
 bash bin/test-verify-citations.sh    # citation resolution (7 cases)
+bash bin/test-check-reviewer-readonly.sh  # reviewer read-only guard (4 cases)
 ```
 
 The integration suite proves the property the loop depends on: a contract the CLI
@@ -85,6 +92,6 @@ activates is the one the gate reads — deny before activation, allow after.
 
 ## Not yet built (next increments)
 
-- **Independent-review subagent** — fresh-context falsification pass.
-- **Final-review renderer** — concept-level summary.
+- **Final-review renderer** — concept-level summary (behavior, decisions, evidence,
+  trajectory, residual risk).
 - **Delivery** — branch push / PR per environment profile.
