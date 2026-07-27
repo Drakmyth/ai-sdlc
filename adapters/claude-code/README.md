@@ -18,6 +18,8 @@ delivery are later increments.
 | `agents/contract-reviewer.md` | Fresh-context, read-only independent reviewer — falsifies the change against its contract; reports cited findings, never edits. |
 | `commands/review.md` | `/review` — runs the reviewer and drives the bounded repair loop. |
 | `bin/check-reviewer-readonly.js` | Deterministic guard that the reviewer's tool allowlist grants no edit tools. |
+| `bin/final-review.js` | Deterministically assembles the concept-level final-review summary (commits, diffstat, contract fields). |
+| `commands/final-review.md` | `/final-review` — renders the summary and fills the behavioral narrative for the user. |
 
 ## The loop
 
@@ -34,6 +36,9 @@ delivery are later increments.
 6. **Review** (`/review`) — an independent, fresh-context reviewer (`contract-reviewer`,
    read-only) falsifies the change against its contract; findings enter a bounded
    repair loop.
+7. **Final review** (`/final-review`) — a concept-level summary (behavior, commits,
+   verification, review outcome, residual risk) handed to the user for review before
+   delivery.
 
 ## Enforcement (the gate)
 
@@ -85,6 +90,7 @@ bash hooks/test-contract-gate.sh     # gate behavior (8 cases)
 bash bin/test-contract.sh            # CLI + gate/CLI integration (10 cases)
 bash bin/test-verify-citations.sh    # citation resolution (7 cases)
 bash bin/test-check-reviewer-readonly.sh  # reviewer read-only guard (4 cases)
+bash bin/test-final-review.sh        # final-review assembly (9 cases)
 ```
 
 The integration suite proves the property the loop depends on: a contract the CLI
@@ -92,6 +98,8 @@ activates is the one the gate reads — deny before activation, allow after.
 
 ## Not yet built (next increments)
 
-- **Final-review renderer** — concept-level summary (behavior, decisions, evidence,
-  trajectory, residual risk).
-- **Delivery** — branch push / PR per environment profile.
+- **Delivery** — branch push / PR per environment profile (the profiles exist in the
+  portable core; the adapter automation does not).
+
+The core loop — intent → contract → gate → investigate (cited) → edit → review →
+final review — is now present end-to-end at the mechanism level.
