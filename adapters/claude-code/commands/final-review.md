@@ -8,6 +8,9 @@ argument-hint: (no arguments — reviews the active contract on the current bran
 Produce the end-of-task summary the user reviews at the level of concepts and risk,
 not line-by-line. `CC` is the path to this adapter.
 
+Preconditions: run `node "$CC/bin/check-install.js"`; if INCOMPLETE, stop and finish
+installing. Never substitute out-of-framework defaults for a missing component.
+
 ## 1. Assemble the mechanical facts
 
 ```bash

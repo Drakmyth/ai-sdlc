@@ -8,6 +8,9 @@ argument-hint: (no arguments — delivers the active contract on the current bra
 Deliver the change on the current branch. `CC` is the path to this adapter. Delivery
 never assumes merge authority and never merges.
 
+Preconditions: run `node "$CC/bin/check-install.js"`; if INCOMPLETE, stop and finish
+installing. Never substitute out-of-framework defaults for a missing component.
+
 ## 1. Resolve the delivery plan
 
 ```bash

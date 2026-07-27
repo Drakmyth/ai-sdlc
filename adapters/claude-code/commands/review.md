@@ -8,6 +8,16 @@ argument-hint: (no arguments — reviews the active contract on the current bran
 Review the change on the current branch against its active work contract using a
 fresh, independent reviewer. `CC` is the path to this adapter.
 
+## Preconditions (fail closed)
+
+```bash
+node "$CC/bin/check-install.js"
+```
+
+If it reports INCOMPLETE, **stop** and finish installing the framework. Do not
+substitute out-of-framework defaults for a missing component — that silently drops
+the guarantees the framework exists to provide.
+
 ## 1. Locate the contract and diff
 
 ```bash
@@ -25,6 +35,12 @@ that implemented the change, when available, to reduce correlated error. Give it
 contract and the review scope; it gathers its own evidence and returns cited findings.
 
 The reviewer is read-only and cannot edit — you (the implementing agent) own any fixes.
+
+**If the `contract-reviewer` subagent is not available** (not found / not registered),
+**STOP and report that the framework is incompletely installed.** Do NOT substitute a
+`general-purpose` or other agent: it would not be read-only and would silently drop
+the "reviewer cannot edit" guarantee, making the review theater. Run
+`node "$CC/bin/check-install.js"` to diagnose.
 
 ## 3. Apply the bounded repair loop
 

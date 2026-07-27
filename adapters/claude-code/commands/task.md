@@ -12,13 +12,23 @@ The user's requested outcome:
 Follow the workflow's core interaction. Do **not** edit any repository files until a
 contract is active (the contract gate will refuse edits until then, by design).
 
+## Preconditions (fail closed)
+
+```bash
+node "$CC/bin/check-install.js"
+```
+
+If it reports INCOMPLETE, **stop** and finish installing the framework. Never
+substitute an out-of-framework default for a missing component.
+
 ## 1. Investigate (read-only)
 
 Use the **`investigate`** skill to understand the change and produce a structured,
 cited coverage report (Included / Checked / Excluded / Unknown; Established claims
 with `path:line` citations and an evidence type; the 2–3 things most worth the user's
 scrutiny; why coverage is sufficient). Read-only — searching and reading is fine,
-editing is not. This report is the comprehension you hand the user, so cite real
+editing is not. **If the `investigate` skill is unavailable, stop and report** — do
+not silently proceed with an ad-hoc investigation that skips the cited coverage report. This report is the comprehension you hand the user, so cite real
 locations rather than asserting.
 
 ## 2. Draft a compact work contract
