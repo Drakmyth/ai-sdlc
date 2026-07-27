@@ -38,15 +38,6 @@ function git(root, args) {
   }
 }
 
-function refExists(root, ref) {
-  try {
-    execSync(`git rev-parse --verify ${ref}`, { cwd: root, stdio: 'ignore' });
-    return true;
-  } catch {
-    return false;
-  }
-}
-
 // Split the contract body into a map of "## Section" -> content.
 function sections(text) {
   const body = text.replace(/^---\n[\s\S]*?\n---\n?/, '');
@@ -84,10 +75,8 @@ const sec = sections(text);
 const titleMatch = text.match(/^#\s+(.+)$/m);
 const title = titleMatch ? titleMatch[1].trim() : target.id;
 
-// Base = explicit --base, else merge-base with the first existing default branch.
-const defaults = (state.readConfig().defaultBranches || ['main', 'master']).filter((b) => refExists(root, b));
-let base = typeof flags.base === 'string' ? flags.base : '';
-if (!base && defaults.length) base = git(root, `merge-base HEAD ${defaults[0]}`);
+// Base = explicit --base, else the branch's fork point from the default branch.
+const base = typeof flags.base === 'string' ? flags.base : (state.defaultBase(root) || '');
 
 const commits = base ? git(root, `log --oneline ${base}..HEAD`) : git(root, 'log --oneline -20');
 const diffstat = base ? git(root, `diff --stat ${base}..HEAD`) : '';
