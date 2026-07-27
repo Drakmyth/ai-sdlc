@@ -14,6 +14,7 @@ This directory is the harness- and model-agnostic core of a proposed personal SD
 - `templates/project-sources.md` — provenance-bearing registry of investigation surfaces.
 - `profiles/personal.md` — personal-environment defaults.
 - `profiles/professional.md` — professional-environment defaults.
+- `environments/` — environment policy overlays that adapt a profile to one organization (org-specific files are git-ignored, not part of the portable core).
 
 ## Authority layering
 

@@ -67,6 +67,8 @@ Present the full portable work contract and require approval in supervised mode.
 
 The work contract is primarily harness state, not a form the user is expected to author. The harness derives it from conversation and investigation, renders a compact approval view, and stores the portable artifact underneath for recovery and handoff. Normal interaction is approve, challenge, or edit a specific field—not manually maintain the template.
 
+Active work-contract state is stored in harness- or environment-local state outside the target repository working tree—never written into the repository itself—and is keyed to the repository and branch so task identity is session-independent. The concrete storage location is an adapter/environment concern.
+
 After approval, decision fields—intent, material scope, accepted design/trade-offs, exceptions, and authority decisions—cannot change silently. Evidence fields—citations, baseline/check results, trajectory, and completion state—evolve automatically. Material scope/design change, reduced verification, new material uncertainty, or changed trade-offs pauses for a new revision and approval. Preserve revision history so later sessions can distinguish what was accepted from what was subsequently learned.
 
 ### 4. Branch and baseline
@@ -77,7 +79,7 @@ Record the exact base commit and why it is appropriate. Fetching remote metadata
 
 Establish the relevant pre-change verification baseline.
 
-Detailed branching, merge/rebase, signing, naming, and history conventions belong to a separate version-control policy. The portable workflow requires only isolation, preservation of unrelated work, known provenance, coherent checkpoints, and no destructive history changes without authority.
+Detailed branching, merge/rebase, signing, naming, and history conventions belong to a separate version-control policy. The portable workflow requires only isolation, preservation of unrelated work, known provenance, coherent checkpoints, no destructive history changes without authority, and no workflow state written into the target repository working tree.
 
 ### 5. Implementation
 
