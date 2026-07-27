@@ -48,7 +48,7 @@ Defer PR automation, deployment observation, autonomy promotion, and elaborate r
 - Which organizational policies are authoritative, and where are they stored?
 - Which model(s) and reasoning levels are available for implementation and independent review?
 - Which tools/hooks can enforce versus merely advise?
-- Where may portable active work-contract state live?
+- Where portable active work-contract state lives. Resolved: harness/environment-local state outside the repository working tree (never in the repo), keyed to repository and branch; the concrete path is adapter-specific (the Claude Code adapter uses `~/.ai-sdlc/`).
 - What repository, branch, commit, PR, CI, and approval rules apply?
 - Which data or source locations may models access?
 - What telemetry about model usage and workflow outcomes is available?
