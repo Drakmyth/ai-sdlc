@@ -20,6 +20,8 @@ delivery are later increments.
 | `bin/check-reviewer-readonly.js` | Deterministic guard that the reviewer's tool allowlist grants no edit tools. |
 | `bin/final-review.js` | Deterministically assembles the concept-level final-review summary (commits, diffstat, contract fields). |
 | `commands/final-review.md` | `/final-review` — renders the summary and fills the behavioral narrative for the user. |
+| `bin/deliver.js` | Validates delivery preconditions and resolves the delivery plan per environment profile (never pushes/PRs/merges itself). |
+| `commands/deliver.md` | `/deliver` — pushes the verified branch and prepares the PR per profile (professional gates PR creation); never merges. |
 
 ## The loop
 
@@ -39,6 +41,8 @@ delivery are later increments.
 7. **Final review** (`/final-review`) — a concept-level summary (behavior, commits,
    verification, review outcome, residual risk) handed to the user for review before
    delivery.
+8. **Deliver** (`/deliver`) — push the verified branch and prepare a PR per the active
+   environment profile (professional gates PR creation on approval). Never merges.
 
 ## Enforcement (the gate)
 
@@ -56,8 +60,15 @@ unaffected.
 `~/.ai-sdlc/config.json`:
 
 ```json
-{ "disabledRepos": ["/Users/you/Code/experiments"], "defaultBranches": ["main", "master"] }
+{
+  "disabledRepos": ["/Users/you/Code/experiments"],
+  "defaultBranches": ["main", "master"],
+  "profile": "professional"
+}
 ```
+
+`profile` selects delivery behavior: `professional` (default) gates PR creation on
+explicit approval; `personal` permits opening the PR for final review. Neither merges.
 
 **Escape hatch:** `AI_SDLC_BYPASS=1` allows an edit but announces it on stderr.
 
@@ -91,15 +102,18 @@ bash bin/test-contract.sh            # CLI + gate/CLI integration (10 cases)
 bash bin/test-verify-citations.sh    # citation resolution (7 cases)
 bash bin/test-check-reviewer-readonly.sh  # reviewer read-only guard (4 cases)
 bash bin/test-final-review.sh        # final-review assembly (9 cases)
+bash bin/test-deliver.sh             # delivery preconditions + policy (10 cases)
 ```
 
 The integration suite proves the property the loop depends on: a contract the CLI
 activates is the one the gate reads — deny before activation, allow after.
 
-## Not yet built (next increments)
+## Status
 
-- **Delivery** — branch push / PR per environment profile (the profiles exist in the
-  portable core; the adapter automation does not).
+The full loop is present end-to-end at the mechanism level:
 
-The core loop — intent → contract → gate → investigate (cited) → edit → review →
-final review — is now present end-to-end at the mechanism level.
+intent → contract → gate → investigate (cited + verified) → edit → review →
+final review → deliver.
+
+Next is not more mechanism but **evidence**: trial the loop on real low-risk work,
+supervised, and revise from what breaks.

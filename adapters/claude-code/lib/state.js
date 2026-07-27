@@ -86,6 +86,28 @@ function activeForBranch(root, branch) {
   return listContracts(root).find((c) => c.status === 'active' && c.branch === branch) || null;
 }
 
+function refExists(root, ref) {
+  try {
+    execSync(`git rev-parse --verify ${ref}`, { cwd: root, stdio: 'ignore' });
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+// The commit this branch forked from: merge-base with the first existing default
+// branch. Returns null if no default branch exists locally. Shared by final-review
+// and delivery so they compute the same base.
+function defaultBase(root) {
+  const defaults = (readConfig().defaultBranches || ['main', 'master']).filter((b) => refExists(root, b));
+  if (!defaults.length) return null;
+  try {
+    return git(root, `merge-base HEAD ${defaults[0]}`);
+  } catch {
+    return null;
+  }
+}
+
 module.exports = {
   home,
   readConfig,
@@ -96,4 +118,6 @@ module.exports = {
   parseFrontmatter,
   listContracts,
   activeForBranch,
+  refExists,
+  defaultBase,
 };
