@@ -23,7 +23,10 @@ or nothing to deliver) — stop and resolve that first. Otherwise it prints the 
 
 ## 2. Push the verified branch
 
-Push authorized by the profile (`push: auto`):
+Ensure the branch is on the remote — regardless of the earlier `pushPolicy`, delivery
+guarantees the verified branch is pushed. Delivery **never makes the first commit**;
+`deliver.js` refuses if there are no commits above the base, so implementation must
+have already committed its increments (see `/task`).
 
 ```bash
 git push -u "$(node "$CC/bin/deliver.js" | sed -n 's/^remote: //p')" "$(git rev-parse --abbrev-ref HEAD)"

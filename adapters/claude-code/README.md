@@ -11,6 +11,7 @@ delivery are later increments.
 |---|---|
 | `lib/state.js` | Single source of truth for the local contract-state layout (repo-key, contracts dir, frontmatter, active-for-branch). Shared by the gate and the CLI so they can never disagree. |
 | `bin/check-install.js` | Preflight that all four component kinds are installed; fails loudly instead of falling back to unguarded defaults. Runs at session start and as a command precondition. |
+| `bin/config.js` | Resolves config values (`pushPolicy`, `profile`) with defaults, so commands read policy deterministically. |
 | `hooks/contract-gate.js` | `PreToolUse` gate — the deterministic enforcement (reader of state). |
 | `bin/contract.js` | `contract` CLI — deterministic create/activate/list of contracts (writer of state). |
 | `commands/task.md` | `/task` slash command — the agent-facing procedure that runs the loop. |
@@ -35,7 +36,9 @@ delivery are later increments.
 4. **Branch + activate** — on approval the agent creates a work branch (branch-first)
    and runs `contract new` + `contract activate`, writing an `active` contract into
    local state.
-5. **Edit** — the gate now permits edits on that branch, because a contract is active.
+5. **Implement** — the gate now permits edits on that branch. Commit **concept-by-concept**
+   as you go (not one big commit at the end); push per `pushPolicy` (default per-commit).
+   Committing is part of implementation; opening a PR is not.
 6. **Review** (`/review`) — an independent, fresh-context reviewer (`contract-reviewer`,
    read-only) falsifies the change against its contract; findings enter a bounded
    repair loop.
@@ -64,12 +67,18 @@ unaffected.
 {
   "disabledRepos": ["/Users/you/Code/experiments"],
   "defaultBranches": ["main", "master"],
-  "profile": "professional"
+  "profile": "professional",
+  "pushPolicy": "per-commit"
 }
 ```
 
 `profile` selects delivery behavior: `professional` (default) gates PR creation on
 explicit approval; `personal` permits opening the PR for final review. Neither merges.
+
+`pushPolicy` selects when work is pushed: `per-commit` (default — push after each
+conceptual commit; safe because history is never rewritten), `at-review`, or
+`at-delivery` (defer pushing for CI- or pre-review-sensitive repos). Delivery always
+guarantees the verified branch is pushed regardless.
 
 **Escape hatch:** `AI_SDLC_BYPASS=1` allows an edit but announces it on stderr.
 
@@ -114,6 +123,7 @@ bash bin/test-check-reviewer-readonly.sh  # reviewer read-only guard (4 cases)
 bash bin/test-final-review.sh        # final-review assembly (9 cases)
 bash bin/test-deliver.sh             # delivery preconditions + policy (10 cases)
 bash bin/test-check-install.sh       # install preflight (5 cases)
+bash bin/test-config.sh              # config/policy resolution (5 cases)
 ```
 
 The integration suite proves the property the loop depends on: a contract the CLI
