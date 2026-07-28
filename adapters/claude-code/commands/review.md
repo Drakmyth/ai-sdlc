@@ -46,8 +46,9 @@ the "reviewer cannot edit" guarantee, making the review theater. Run
 
 For each finding, choose one and make it explicit:
 
-- **Accept and repair** — fix it as a new commit (do not rewrite history). Re-run the
-  relevant verification.
+- **Accept and repair** — fix it as a **new commit** (do not rewrite history). Re-run
+  the relevant verification. Push per `config.js pushPolicy` (a `per-commit` policy
+  pushes now; `at-review` should push the branch once the repair loop settles).
 - **Rebut with evidence** — cite why the finding is wrong; the reviewer re-evaluates.
 - **Changed trade-off** — if addressing it changes accepted scope/design/trade-offs,
   **stop and get user approval** rather than absorbing the change silently.

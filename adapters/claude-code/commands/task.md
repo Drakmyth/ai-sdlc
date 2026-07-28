@@ -80,10 +80,26 @@ this adapter (adjust to the installed location).
 
 ## 4. Implement
 
-Now implement the accepted contract as conceptual increments. The contract gate will
-permit edits on this branch because a contract is active. Keep the contract's decision
-fields fixed; if scope, design, or trade-offs materially change, pause and revise the
-contract with the user before continuing.
+Implement the accepted contract as **conceptual increments, committing as you go** —
+not one large edit committed at the end. For each coherent, buildable, non-regressing
+increment:
+
+1. Make the change (the gate permits edits because a contract is active).
+2. Run the narrowest verification that would catch an error introduced by this
+   increment.
+3. Commit it with a focused message. **Never rewrite history** — later fixes and review
+   repairs are new commits, not amends or rebases.
+4. Push per the configured policy (default `per-commit`):
+   ```bash
+   if [ "$(node "$CC/bin/config.js" pushPolicy)" = "per-commit" ]; then
+     git push -u origin "$(git rev-parse --abbrev-ref HEAD)"
+   fi
+   ```
+   (`at-review` / `at-delivery` defer the push to those steps.)
+
+Committing is part of implementation; opening a pull request is not — that is
+`/deliver`. Keep the contract's decision fields fixed; if scope, design, or trade-offs
+materially change, pause and revise the contract with the user before continuing.
 
 > Independent review, final-review rendering, and delivery are handled by later
 > workflow steps (not yet built in this skeleton).
