@@ -13,3 +13,9 @@ pi-extension.log
 Thumbs.db
 *.swp
 *~
+
+# Self-hosted ai-sdlc install: portable (no machine-specific paths), committed so any
+# clone self-hosts the workflow. Overrides a local .git/info/exclude that hides .claude/.
+!/.claude/
+# ...but keep personal, machine-local Claude Code state out of version control.
+.claude/settings.local.json

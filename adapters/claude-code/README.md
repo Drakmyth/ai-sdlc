@@ -11,6 +11,7 @@ delivery are later increments.
 |---|---|
 | `lib/state.js` | Single source of truth for the local contract-state layout (repo-key, contracts dir, frontmatter, active-for-branch). Shared by the gate and the CLI so they can never disagree. |
 | `bin/check-install.js` | Preflight that all four component kinds are installed; fails loudly instead of falling back to unguarded defaults. Runs at session start and as a command precondition. |
+| `bin/install.js` | Self-installs the adapter into a repo that contains it (self-hosting), wiring `.claude/` with only portable paths so it can be committed and any clone self-hosts. |
 | `bin/config.js` | Resolves config values (`pushPolicy`, `profile`) with defaults, so commands read policy deterministically. |
 | `hooks/contract-gate.js` | `PreToolUse` gate — the deterministic enforcement (reader of state). |
 | `bin/contract.js` | `contract` CLI — deterministic create/activate/list of contracts (writer of state). |
@@ -101,6 +102,36 @@ back to unguarded defaults at runtime (e.g. the reviewer agent not found → a
 non-read-only substitute). Install into a project's `.claude/` (scoped) or `~/.claude/`
 (global); a component in either location counts.
 
+### Self-hosting case (recommended) — a repo that contains the adapter
+
+If the adapter lives inside the target repo (like ai-sdlc itself), run the installer
+from anywhere in the repo:
+
+```
+node adapters/claude-code/bin/install.js
+```
+
+It copies commands, skills, and agents into `<repo>/.claude/` and wires the gate +
+preflight hooks into `<repo>/.claude/settings.json` — using **only portable paths**, so
+the produced `.claude/` can be committed and any clone self-hosts with zero manual path
+substitution or re-syncing. Two mechanisms, one per execution context:
+
+- **Hooks** (executed by Claude Code) reference `${CLAUDE_PROJECT_DIR}/adapters/claude-code/...`.
+  `${CLAUDE_PROJECT_DIR}` is a documented hook path placeholder that resolves to the git
+  project root, so it is machine-independent.
+- **Commands and the investigate skill** (bash the agent runs from the repo root)
+  reference the relative path `adapters/claude-code/...` (the `$CC` placeholder resolved).
+  That placeholder is not set in the agent's Bash environment, so a relative path is what
+  is portable there.
+
+The installer is idempotent (re-running replaces, never duplicates, its own hook entries
+and preserves unrelated settings) and refuses a repo that does not contain the adapter.
+Out of scope: installing into repos without the adapter, and plugin/global packaging.
+
+### Manual / global install
+
+Install into `~/.claude/` (global) or a repo that does not contain the adapter by hand:
+
 1. **Hooks** — merge `settings.snippet.json` into the target `settings.json`, replacing
    `<AI_SDLC_ADAPTER>` with the absolute path to this directory. This wires the
    `PreToolUse` gate and the `SessionStart` preflight (`check-install.js`).
@@ -124,6 +155,7 @@ bash bin/test-final-review.sh        # final-review assembly (9 cases)
 bash bin/test-deliver.sh             # delivery preconditions + policy (10 cases)
 bash bin/test-check-install.sh       # install preflight (5 cases)
 bash bin/test-config.sh              # config/policy resolution (5 cases)
+bash bin/test-install.sh             # portable self-install (11 cases)
 ```
 
 The integration suite proves the property the loop depends on: a contract the CLI
