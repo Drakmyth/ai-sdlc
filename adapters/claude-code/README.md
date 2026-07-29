@@ -155,7 +155,7 @@ bash bin/test-final-review.sh        # final-review assembly (9 cases)
 bash bin/test-deliver.sh             # delivery preconditions + policy (10 cases)
 bash bin/test-check-install.sh       # install preflight (5 cases)
 bash bin/test-config.sh              # config/policy resolution (5 cases)
-bash bin/test-install.sh             # portable self-install (10 cases)
+bash bin/test-install.sh             # portable self-install (11 cases)
 ```
 
 The integration suite proves the property the loop depends on: a contract the CLI

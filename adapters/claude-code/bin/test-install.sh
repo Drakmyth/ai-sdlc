@@ -80,9 +80,13 @@ check "$refs" 1 "re-run does not duplicate our hook entry"
 model="$(node -e 'console.log(require(process.argv[1]).model)' "$C/settings.json")"
 check "$model" opus "re-run preserves unrelated settings"
 
-# 9. Out-of-scope refusal: not a git repo and no --repo-root -> non-zero exit.
+# 9. Out-of-scope refusals — two distinct guards in install.js.
 NOGIT="$WORK/nogit"; mkdir -p "$NOGIT/adapters"
 cp -R "$ADAPTER" "$NOGIT/adapters/claude-code"
+# (a) adapter not inside any git repository and no --repo-root override -> refuse.
+rc=0; node "$NOGIT/adapters/claude-code/bin/install.js" >/dev/null 2>&1 || rc=$?
+if [ "$rc" -ne 0 ]; then ok "refuses when the adapter is not inside a git repository"; else bad "did not refuse a non-git target"; fi
+# (b) --repo-root supplied but it does not contain the adapter -> refuse.
 rc=0; node "$NOGIT/adapters/claude-code/bin/install.js" --repo-root "$WORK/elsewhere" >/dev/null 2>&1 || rc=$?
 if [ "$rc" -ne 0 ]; then ok "refuses when the adapter is not inside the target repo"; else bad "did not refuse an out-of-scope target"; fi
 
